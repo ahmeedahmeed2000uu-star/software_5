@@ -1,7 +1,7 @@
 from django.urls import path
-from . import views  # استيراد ملف الviews الخاص بالتطبيق
+from . import views
 
 urlpatterns = [
-    # هنا ستكتبين الروابط الفرعية لاحقاً، كمثال صفحة تسجيل الدخول:
-    # path('login/', views.login_view, name='login'),
+    path('api/login-customer/', views.api_login_customer, name='api_login_customer'),
+    path('api/get-customers/', views.api_get_customers, name='api_get_customers'),
 ]

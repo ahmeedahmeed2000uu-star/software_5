@@ -447,7 +447,9 @@
         <p style="margin-top: 0.5rem; font-size: 1.1rem;">أرقى المشروبات والمكولات المصنوعة بكل حب</p>
     </header>
 
-    <div class="container">
+
+    <!-- مجلد فلتر الأصناف في الصفحة الرئيسية -->
+    <div class="filter-section-box">
 
         <!-- مجلد فلتر الأصناف في الصفحة الرئيسية -->
         <div class="filter-section-box">
@@ -728,17 +730,20 @@
             <button class="close-btn" onclick="closeModal('booking-modal')">إغلاق</button>
         </div>
     </div>
-
-    <!-- نافذة دخول الزبائن -->
-    <div class="modal" id="customer-status-modal">
-        <div class="modal-content" style="text-align: center;">
-            <h2 style="color: var(--orange-deep); margin-bottom: 1rem;">🙋‍♂️ دخول الزبائن (نظام الولاء)</h2>
-            <p style="margin-bottom: 1rem;">أدخل اسمك لربط نقاطك وحسابك. كل 3 طلبات تمنحك <b>أغلى صنف في سلتك مجاناً!</b> 🎁</p>
-            <input type="text" id="customer-name-input" class="custom-input" placeholder="أدخل اسمك هنا..."><br>
-            <button class="btn-add-cart" style="width: 80%; padding: 0.8rem;" onclick="loginCustomer()">تسجيل الدخول / إنشاء حساب</button>
-            <button class="close-btn" onclick="closeModal('customer-status-modal')">إغلاق</button>
-        </div>
+<!-- نافذة دخول الزبائن المحدثة (تتطلب حساب، رمز، ورقم بشكل إلزامي) -->
+<div class="modal" id="customer-status-modal">
+    <div class="modal-content" style="text-align: center;">
+        <h2 style="color: var(--orange-deep); margin-bottom: 1rem;">🙋‍♂️ تسجيل دخول الزبائن</h2>
+        <p style="margin-bottom: 1rem; font-size: 0.95rem;">يرجى إدخال <b>الحساب، الرمز، ورقم الجوال</b> بشكل إلزامي لإنشاء أو تسجيل الدخول:</p>
+        
+        <input type="text" id="customer-account-input" class="custom-input" placeholder="اسم الحساب..."><br>
+        <input type="password" id="customer-code-input" class="custom-input" placeholder="الرمز السري..."><br>
+        <input type="tel" id="customer-phone-input" class="custom-input" placeholder="رقم الجوال..."><br>
+        
+        <button class="btn-add-cart" style="width: 80%; padding: 0.8rem;" onclick="loginCustomer()">تسجيل الدخول وعرضه بالصفحة ✅</button>
+        <button class="close-btn" onclick="closeModal('customer-status-modal')">إغلاق</button>
     </div>
+</div>
 
     <!-- نافذة دخول الموظفين -->
     <div class="modal" id="employee-status-modal">
@@ -807,6 +812,25 @@
                             <th style="padding: 8px; border: 1px solid var(--beige-dark);">الحالة</th>
                         </tr>
                     </thead>
+
+   <!-- جدول عرض الزبائن المسجلين في لوحة الإدارة فقط -->
+    <div style="margin-top: 20px; text-align: right; border-top: 2px dashed var(--orange-deep); padding-top: 15px;">
+        <h3 style="color: var(--orange-deep); font-size: 1.1rem; margin-bottom: 10px;">📋 قائمة العملاء والزبائن المسجلين</h3>
+        <table style="width: 100%; border-collapse: collapse; background: #fff; font-size: 0.9rem;">
+            <thead>
+                <tr style="background: var(--beige-medium);">
+                    <th style="padding: 6px; border: 1px solid var(--beige-dark);">الحساب</th>
+                    <th style="padding: 6px; border: 1px solid var(--beige-dark);">رقم الجوال</th>
+                    <th style="padding: 6px; border: 1px solid var(--beige-dark);">النقاط</th>
+                </tr>
+            </thead>
+            <tbody id="admin-customers-table-body">
+                <!-- يتم تعبئتها تلقائياً من الجافاسكربت -->
+            </tbody>
+        </table>
+    </div>
+
+
                     <tbody id="orders-list"></tbody>
                 </table>
             </div>
@@ -923,20 +947,66 @@
         }
 
         function loginCustomer() {
-            let rawInput = document.getElementById('customer-name-input').value;
-            let formattedName = String(rawInput).trim();
-            if(!formattedName) { alert('يرجى إدخال الاسم!'); return; }
-            
-            currentCustomer = formattedName;
-            if(!customersData[currentCustomer]) customersData[currentCustomer] = { points: 0 };
-            
+              let account = document.getElementById('customer-account-input').value.trim();
+             let code = document.getElementById('customer-code-input').value.trim();
+             let phone = document.getElementById('customer-phone-input').value.trim();
+    
+         if(!account  || !code || !phone) { 
+        alert('تنبيه هام: يجب تعبئة الحقول بشكل إلزامي!'); 
+        return; 
+    }
+
+    // إرسال البيانات إلى سيرفر Django وقاعدة البيانات
+    fetch('/account/api/login-customer/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ account: account, code: code, phone: phone })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if(data.status === 'success') {
+            currentCustomer = data.account;
             document.getElementById('user-name-display').innerText = currentCustomer;
-            document.getElementById('user-points').innerText = String(customersData[currentCustomer].points);
+            document.getElementById('user-points').innerText = data.points;
             
-            alert(`أهلاً بك يا ${currentCustomer}! تم تسجيل دخولك بنجاح.`);
+            // تفريغ الحقول
+            document.getElementById('customer-account-input').value = '';
+            document.getElementById('customer-code-input').value = '';
+            document.getElementById('customer-phone-input').value = '';
+            
+            alert(`أهلاً بك يا ${currentCustomer}! تم تسجيل دخولك وحفظك بقاعدة البيانات بنجاح.`);
             closeModal('customer-status-modal');
+        } else {
+            alert(data.message);
+        }
+    });
+}
+
+function renderHomeUsers() {
+    // جلب العملاء من قاعدة البيانات لعرضهم في جدول لوحة الإدارة
+    fetch('/account/api/get-customers/')
+    .then(response => response.json())
+    .then(data => {
+        let tbody = document.getElementById('admin-customers-table-body');
+        if(!tbody) return;
+        
+        if(data.customers.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; padding: 10px; color: #777;">لا يوجد عملاء مسجلون بقاعدة البيانات.</td></tr>';
+            return;
         }
 
+        tbody.innerHTML = '';
+        data.customers.forEach(user => {
+            tbody.innerHTML += `
+                <tr>
+                    <td style="padding: 6px; border: 1px solid var(--beige-dark); font-weight: bold; color: var(--orange-deep);">${user.account}</td>
+                    <td style="padding: 6px; border: 1px solid var(--beige-dark);">${user.phone}</td>
+                    <td style="padding: 6px; border: 1px solid var(--beige-dark);">${user.points}</td>
+                </tr>
+            `;
+        });
+    });
+}
         // دالة مخصصة لإضافة القهوات والمشروبات التي تحتوي على نوع حليب وحجم
         function addCoffeeToCart(name, price, qtyElementId, sizeElementId, milkElementId) {
             let parsedPrice = parseInt(price, 10);

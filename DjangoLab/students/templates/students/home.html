@@ -1095,70 +1095,73 @@ function renderHomeUsers() {
             }
             document.getElementById('cart-total').innerText = total.toString() + ' ريال';
         }
+function submitOrder() {
+    if(cart.length === 0) { alert('السلة فارغة!'); return; }
+    if(!currentCustomer) {
+        alert('يرجى تسجيل دخولك كزبون باسمك أولاً لجمع النقاط!');
+        openModal('customer-status-modal');
+        return;
+    }
 
-        function submitOrder() {
-            if(cart.length === 0) { alert('السلة فارغة!'); return; }
-            if(!currentCustomer) {
-                alert('يرجى تسجيل دخولك كزبون باسمك أولاً لجمع النقاط!');
-                openModal('customer-status-modal');
-                return;
-            }
+    // التأكد من وجود سجل للعميل لتجنب الخطأ
+    if (!customersData[currentCustomer]) {
+        customersData[currentCustomer] = { points: 0 };
+    }
 
-            let totalSum = 0;
-            let maxPrice = 0;
-            let maxItemName = "";
-            let itemsArray = [];
+    let totalSum = 0;
+    let maxPrice = 0;
+    let maxItemName = "";
+    let itemsArray = [];
 
-            for(let item of cart) {
-                totalSum += item.price;
-                itemsArray.push(item.name);
-                if(item.price > maxPrice) {
-                    maxPrice = item.price;
-                    maxItemName = item.name;
-                }
-            }
-
-            let finalTotal = totalSum;
-            let discountNotice = "";
-            let pts = customersData[currentCustomer].points;
-
-            if(pts >= 3) {
-                finalTotal = finalTotal - maxPrice;
-                customersData[currentCustomer].points -= 3;
-                discountNotice = `<br><b style="color:green;">🎉 خصم ولاء: تم الحصول على (${maxItemName}) مجاناً مقابل 3 نقاط!</b>`;
-            }
-
-            customersData[currentCustomer].points += 1;
-            document.getElementById('user-points').innerText = String(customersData[currentCustomer].points);
-
-            let newOrd = { 
-                id: orderCounter++, 
-                customer: currentCustomer, 
-                items: itemsArray.join(' ، '), 
-                total: finalTotal,
-                status: 'قيد التجهيز ⏳'
-            };
-            
-            orders.push(newOrd);
-            latestOrder = newOrd;
-
-            updateOrderTrackUI();
-
-            document.getElementById('invoice-container').style.display = 'block';
-            document.getElementById('invoice-details').innerHTML = `
-                <b>الزبون:</b> ${currentCustomer}<br>
-                <b>رقم الطلب:</b> #${newOrd.id}<br>
-                <b>الأصناف:</b> ${newOrd.items}<br>
-                <b>المبلغ النهائي:</b> ${finalTotal.toFixed(2)} ريال ${discountNotice}<br>
-                <b>رصيد نقاطك الحالي:</b> ${customersData[currentCustomer].points} نقاط ⭐
-            `;
-
-            cart = [];
-            updateCartUI();
-            renderAdminOrders();
-            alert('تم تقديم طلبك بنجاح وعمل محاكاة للدفع الإلكتروني!');
+    for(let item of cart) {
+        totalSum += item.price;
+        itemsArray.push(item.name);
+        if(item.price > maxPrice) {
+            maxPrice = item.price;
+            maxItemName = item.name;
         }
+    }
 
+    let finalTotal = totalSum;
+    let discountNotice = "";
+    let pts = customersData[currentCustomer].points;
+
+    if(pts >= 3) {
+        finalTotal = finalTotal - maxPrice;
+        customersData[currentCustomer].points -= 3;
+        discountNotice = `<br><b style="color:green;">🎉 خصم ولاء: تم الحصول على (${maxItemName}) مجاناً مقابل 3 نقاط!</b>`;
+    }
+
+    customersData[currentCustomer].points += 1;
+    document.getElementById('user-points').innerText = String(customersData[currentCustomer].points);
+
+    let newOrd = { 
+        id: orderCounter++, 
+        customer: currentCustomer, 
+        items: itemsArray.join(' ، '), 
+        total: finalTotal,
+        status: 'قيد التجهيز ⏳'
+    };
+    
+    orders.push(newOrd);
+    latestOrder = newOrd;
+
+    updateOrderTrackUI();
+
+    document.getElementById('invoice-container').style.display = 'block';
+    document.getElementById('invoice-details').innerHTML = `
+        <b>الزبون:</b> ${currentCustomer}<br>
+        <b>رقم الطلب:</b> #${newOrd.id}<br>
+        <b>الأصناف:</b> ${newOrd.items}<br>
+        <b>المبلغ النهائي:</b> ${finalTotal.toFixed(2)} ريال ${discountNotice}<br>
+        <b>رصيد نقاطك الحالي:</b> ${customersData[currentCustomer].points} نقاط ⭐
+    `;
+
+    cart = [];
+    updateCartUI();
+    renderAdminOrders();
+    alert('تم تقديم طلبك بنجاح وعمل محاكاة للدفع الإلكتروني!');
+}
         function updateOrderTrackUI() {
             let container = document.getElementById('order-track-details');
             if(!latestOrder) {
